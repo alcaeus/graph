@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace Alcaeus\Graph\Tests;
 
+use Alcaeus\Graph\Edge;
 use Alcaeus\Graph\Graph;
 use Alcaeus\Graph\Node;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 
 #[CoversClass(Node::class)]
+#[UsesClass(Edge::class)]
+#[UsesClass(Graph::class)]
 class NodeTest extends TestCase
 {
     private Graph $graph;

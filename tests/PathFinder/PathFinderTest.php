@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace Alcaeus\Graph\Tests\PathFinder;
 
 use Alcaeus\Graph\Algorithm\PathFinder;
+use Alcaeus\Graph\Edge;
 use Alcaeus\Graph\Graph;
+use Alcaeus\Graph\Node;
+use Alcaeus\Graph\Path;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestWith;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 use function array_map;
@@ -19,6 +23,10 @@ use function strcmp;
 use function usort;
 
 #[CoversClass(PathFinder::class)]
+#[UsesClass(Edge::class)]
+#[UsesClass(Graph::class)]
+#[UsesClass(Node::class)]
+#[UsesClass(Path::class)]
 class PathFinderTest extends TestCase
 {
     private Graph $graph;
@@ -209,6 +217,42 @@ class PathFinderTest extends TestCase
         $this->expectExceptionMessage('Node "B" does not belong to this graph');
 
         $this->graph->getPaths($nodeA, $nodeB);
+    }
+
+    public function testGetPathsThrowsExceptionForStartNodeFromDifferentGraph(): void
+    {
+        $otherGraph = new Graph();
+        $nodeA = $otherGraph->addNode('A');
+        $nodeB = $this->graph->addNode('B');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Node "A" does not belong to this graph');
+
+        $this->graph->getPaths($nodeA, $nodeB);
+    }
+
+    public function testGetPathsIncludesPathsAddedAfterPreviousQuery(): void
+    {
+        $nodeA = $this->graph->addNode('A');
+        $nodeB = $this->graph->addNode('B');
+        $this->graph->connect($nodeA, $nodeB);
+
+        $this->assertCount(1, $this->graph->getPaths($nodeA, $nodeB));
+
+        $this->graph->connect($nodeA, $nodeB);
+
+        $this->assertCount(2, $this->graph->getPaths($nodeA, $nodeB));
+    }
+
+    public function testGetPathsReturnsCachedPathsForRepeatedQuery(): void
+    {
+        $this->graph->addNode('A');
+        $this->graph->addNode('B');
+        $this->graph->connect('A', 'B');
+
+        $paths = $this->graph->getPaths('A', 'B');
+
+        $this->assertSame($paths, $this->graph->getPaths('A', 'B'));
     }
 
     #[TestWith(['A'], 'start node')]
