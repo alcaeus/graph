@@ -68,11 +68,6 @@ final class PathFinder
             $to = $this->graph->getNode($to);
         }
 
-        // Check cache for previously computed paths
-        if (isset($this->pathCache[$from->id][$to->id])) {
-            return $this->pathCache[$from->id][$to->id];
-        }
-
         // Validate nodes belong to this graph
         if ($from->graph !== $this->graph) {
             throw new InvalidArgumentException(sprintf('Node "%s" does not belong to this graph', $from->id));
@@ -80,6 +75,11 @@ final class PathFinder
 
         if ($to->graph !== $this->graph) {
             throw new InvalidArgumentException(sprintf('Node "%s" does not belong to this graph', $to->id));
+        }
+
+        // Check cache for previously computed paths
+        if (isset($this->pathCache[$from->id][$to->id])) {
+            return $this->pathCache[$from->id][$to->id];
         }
 
         if ($from === $to) {

@@ -8,6 +8,7 @@ use Alcaeus\Graph\Algorithm\PathFinder;
 use Alcaeus\Graph\Graph;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 use function array_map;
@@ -208,6 +209,22 @@ class PathFinderTest extends TestCase
         $this->expectExceptionMessage('Node "B" does not belong to this graph');
 
         $this->graph->getPaths($nodeA, $nodeB);
+    }
+
+    #[TestWith(['A'], 'start node')]
+    #[TestWith(['B'], 'destination node')]
+    public function testGetPathsThrowsExceptionForForeignNodeSharingIdWithCachedQuery(string $foreignId): void
+    {
+        $nodes = ['A' => $this->graph->addNode('A'), 'B' => $this->graph->addNode('B')];
+        $this->graph->connect('A', 'B');
+        $this->graph->getPaths('A', 'B');
+
+        $nodes[$foreignId] = (new Graph())->addNode($foreignId);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(sprintf('Node "%s" does not belong to this graph', $foreignId));
+
+        $this->graph->getPaths($nodes['A'], $nodes['B']);
     }
 
     public function testGetPathsPerformanceWithLargeGraph(): void
