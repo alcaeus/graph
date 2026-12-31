@@ -252,4 +252,40 @@ class PathFinderTest extends TestCase
         $this->assertCount(1, $paths);
         $this->assertEquals('A -> B', (string) $paths[0]);
     }
+
+    public function testGetPathsIsNotAffectedByEarlierQueryForAnotherDestination(): void
+    {
+        $this->addGraphWithSharedSegments();
+
+        $this->graph->getPaths('A', 'C');
+
+        $paths = array_map(static fn ($path) => (string) $path, $this->graph->getPaths('A', 'B'));
+        sort($paths);
+
+        $this->assertSame(['A -> B', 'A -> C -> B'], $paths);
+    }
+
+    public function testGetPathsDoesNotDuplicateCachedPathsAfterOtherQueries(): void
+    {
+        $this->addGraphWithSharedSegments();
+
+        $expected = $this->graph->getPaths('A', 'B');
+        $this->graph->getPaths('A', 'D');
+
+        $this->assertSame($expected, $this->graph->getPaths('A', 'B'));
+    }
+
+    /** Edges: A -> B, A -> C, C -> B, B -> D */
+    private function addGraphWithSharedSegments(): void
+    {
+        $this->graph->addNode('A');
+        $this->graph->addNode('B');
+        $this->graph->addNode('C');
+        $this->graph->addNode('D');
+
+        $this->graph->connect('A', 'B');
+        $this->graph->connect('A', 'C');
+        $this->graph->connect('C', 'B');
+        $this->graph->connect('B', 'D');
+    }
 }

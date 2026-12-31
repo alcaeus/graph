@@ -8,12 +8,12 @@
 > This library is currently experimental and not yet ready for production use. 
 > The API may change significantly between versions. Use at your own risk.
 
-A sophisticated graph data structure implementation in PHP with advanced pathfinding algorithms and intelligent caching.
+A sophisticated graph data structure implementation in PHP with pathfinding algorithms and result caching.
 
 ## Features
 
 - **Generic Graph Structure**: Nodes and edges can store arbitrary data
-- **Optimized Pathfinding**: Advanced DFS algorithm with comprehensive segment caching
+- **Pathfinding**: DFS algorithm that finds all simple paths and caches query results
 - **Algorithm Architecture**: Clean separation between graph structure and algorithms
 - **Type Safety**: Full PHPStan level max compliance with strict type checking
 - **PHP 8.4+ Ready**: Leverages modern PHP features including property hooks
@@ -68,7 +68,7 @@ foreach ($outgoingEdges as $edge) {
 
 ### Advanced Pathfinding
 
-The library includes an optimized pathfinding algorithm with intelligent caching:
+The library includes a pathfinding algorithm that caches its results:
 
 ```php
 // Find all paths between two nodes
@@ -143,7 +143,7 @@ $edge = $typedGraph->connect($nodeA, $nodeB, ['distance' => 100, 'mode' => 'car'
 
 The library includes several performance optimizations:
 
-- **Segment Caching**: Path segments are cached during traversal for maximum reuse
+- **Result Caching**: The result of each query is cached and reused when the query is repeated
 - **Algorithm Separation**: Algorithms are instantiated per graph instance and cache independently
 - **Lazy Evaluation**: Algorithm instances are created only when needed
 - **Cache Invalidation**: Caches are automatically cleared when graph structure changes
