@@ -15,11 +15,10 @@ use function assert;
 use function sprintf;
 
 /**
- * Optimized pathfinding algorithm using depth-first search with intelligent caching.
+ * Pathfinding algorithm using depth-first search.
  *
- * This class implements a sophisticated pathfinding solution that leverages both exact
- * path caching and partial path composition for optimization. The algorithm is designed
- * to be instantiated fresh whenever the graph structure changes, ensuring cache validity.
+ * Results are cached per pair of start and destination node. The class is meant to be
+ * instantiated fresh whenever the graph structure changes, which keeps the cache valid.
  *
  * @template NodeDataType
  * @template EdgeDataType
@@ -27,13 +26,10 @@ use function sprintf;
 final class PathFinder
 {
     /**
-     * Cache for path computation results. Structure:
+     * Results of previous queries. Structure:
      * [fromNodeId][toNodeId] => list<Path<NodeDataType, EdgeDataType>>
      *
-     * This cache stores all computed paths between any two nodes, enabling:
-     * 1. O(1) lookup for previously computed exact queries
-     * 2. Reuse of intermediate path segments in subsequent computations
-     * 3. Significant performance improvement for repeated or overlapping queries
+     * An entry always holds every path between the two nodes.
      *
      * @var array<string, array<string, list<Path<NodeDataType, EdgeDataType>>>>
      */
@@ -46,28 +42,14 @@ final class PathFinder
     }
 
     /**
-     * Find all paths from one node to another using optimized depth-first search.
+     * Find all paths from one node to another using depth-first search.
      *
-     * This implementation uses a modified depth-first search (DFS) algorithm with
-     * intelligent caching to find all possible paths between two nodes. The algorithm
-     * leverages both exact path caching and partial path composition for optimization.
-     *
-     * Optimization strategies:
-     * 1. Exact path caching: O(1) lookup for previously computed exact queries
-     * 2. Partial path reuse: When encountering a node with cached paths, compose
-     *    current path with cached paths instead of re-exploring
-     * 3. Intermediate result storage: Store partial computations for future reuse
+     * The result of each query is cached, so repeating a query does not traverse the graph again.
      *
      * Algorithm characteristics:
-     * - Time complexity: O(V! * E) worst case, but significantly better with caching
-     * - Space complexity: O(V²) for caches + O(V) for recursion stack
+     * - Time complexity: O(V! * E) worst case
      * - Avoids cycles by tracking visited nodes in current path
      * - Returns all simple paths (no repeated nodes within a single path)
-     *
-     * References:
-     * - Tarjan, R. E. (1981). "A unified approach to path problems"
-     * - Sedgewick, R. & Wayne, K. "Algorithms, 4th Edition" - Graph Processing
-     * - Cormen, T. H. et al. "Introduction to Algorithms" - Dynamic Programming
      *
      * @param Node<NodeDataType, EdgeDataType>|string $from Starting node (or node ID)
      * @param Node<NodeDataType, EdgeDataType>|string $to   Destination node (or node ID)
@@ -114,10 +96,7 @@ final class PathFinder
     }
 
     /**
-     * Recursive depth-first search to find all paths between two nodes with basic optimization.
-     *
-     * This version prioritizes correctness over aggressive optimization. It uses simple
-     * exact path caching but avoids complex partial path caching that can miss valid paths.
+     * Recursive depth-first search to find all paths between two nodes.
      *
      * @param Node<NodeDataType, EdgeDataType> $current     Current node being explored
      * @param Node<NodeDataType, EdgeDataType> $destination Target node we're trying to reach
@@ -150,15 +129,11 @@ final class PathFinder
             }
 
             $newPath = [...$currentPath, $edge];
-            $segmentPath = new Path($newPath[0]->from, $nextNode, $newPath);
-
-            // Cache the path segment from the first node in the path to the current nextNode
-            $this->pathCache[$newPath[0]->from->id][$nextNode->id][] = $segmentPath;
 
             // If we reached our destination, we found a complete path.
             // Add the new path to the list, but continue exploring other edges.
             if ($nextNode === $destination) {
-                $paths[] = $segmentPath;
+                $paths[] = new Path($newPath[0]->from, $nextNode, $newPath);
 
                 continue;
             }
@@ -166,9 +141,6 @@ final class PathFinder
             // If we haven't reached the destination yet, recurse deeper.
             $paths = array_merge($paths, $this->depthFirstSearch($nextNode, $destination, $newPath, $visited));
         }
-
-        // At this point, we've found all paths from current to destination.
-        // Add them to the cache for future reference
 
         return $paths;
     }
