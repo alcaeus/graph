@@ -6,6 +6,10 @@ inputs:
     description: 'PHP version to setup'
     required: false
     default: '8.4'
+  coverage:
+    description: 'Coverage driver to enable'
+    required: false
+    default: 'none'
 
 runs:
   using: 'composite'
@@ -14,7 +18,7 @@ runs:
       uses: shivammathur/setup-php@v2
       with:
         php-version: ${{ inputs.php-version }}
-        coverage: none
+        coverage: ${{ inputs.coverage }}
         tools: cs2pr
 
     - name: Install Composer dependencies

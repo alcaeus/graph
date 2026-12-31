@@ -17,6 +17,7 @@ jobs:
         php-version:
           - '8.4'
           - '8.5'
+          - '8.6'
 
     steps:
     - name: Checkout code
@@ -26,6 +27,7 @@ jobs:
       uses: ./.github/actions/setup
       with:
         php-version: ${{ matrix.php-version }}
+        coverage: pcov
 
     - name: Run test suite
-      run: vendor/bin/phpunit
+      run: vendor/bin/phpunit --coverage-text
