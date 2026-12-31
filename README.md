@@ -1,6 +1,7 @@
 # Graph Data Structure Library
 
 [![Tests](https://github.com/alcaeus/graph/workflows/Tests/badge.svg)](https://github.com/alcaeus/graph/actions)
+[![codecov](https://codecov.io/gh/alcaeus/graph/graph/badge.svg)](https://codecov.io/gh/alcaeus/graph)
 [![PHPStan](https://github.com/alcaeus/graph/workflows/PHPStan/badge.svg)](https://github.com/alcaeus/graph/actions)
 [![PHP CS](https://github.com/alcaeus/graph/workflows/PHP%20CS/badge.svg)](https://github.com/alcaeus/graph/actions)
 

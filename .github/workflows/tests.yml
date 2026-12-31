@@ -12,6 +12,10 @@ jobs:
   tests:
     runs-on: ubuntu-latest
 
+    permissions:
+      contents: read
+      id-token: write # Codecov upload via OIDC
+
     strategy:
       matrix:
         php-version:
@@ -30,4 +34,12 @@ jobs:
         coverage: pcov
 
     - name: Run test suite
-      run: vendor/bin/phpunit --coverage-text
+      run: vendor/bin/phpunit --coverage-text --coverage-clover=coverage.xml
+
+    - name: Upload coverage to Codecov
+      uses: codecov/codecov-action@v7
+      with:
+        files: coverage.xml
+        disable_search: true
+        flags: php-${{ matrix.php-version }}
+        use_oidc: true
