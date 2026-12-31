@@ -9,11 +9,14 @@ use Alcaeus\Graph\Graph;
 use Alcaeus\Graph\Node;
 use DateTime;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use stdClass;
 
 #[CoversClass(Edge::class)]
+#[UsesClass(Graph::class)]
+#[UsesClass(Node::class)]
 class EdgeTest extends TestCase
 {
     private Graph $graph;

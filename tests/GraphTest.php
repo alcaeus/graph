@@ -4,12 +4,21 @@ declare(strict_types=1);
 
 namespace Alcaeus\Graph\Tests;
 
+use Alcaeus\Graph\Algorithm\PathFinder;
+use Alcaeus\Graph\Edge;
 use Alcaeus\Graph\Graph;
+use Alcaeus\Graph\Node;
+use Alcaeus\Graph\Path;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(Graph::class)]
+#[UsesClass(Edge::class)]
+#[UsesClass(Node::class)]
+#[UsesClass(Path::class)]
+#[UsesClass(PathFinder::class)]
 class GraphTest extends TestCase
 {
     private Graph $graph;
@@ -267,6 +276,18 @@ class GraphTest extends TestCase
         $this->assertCount(1, $this->graph->getIncomingEdges($nodeA)); // B->A
         $this->assertCount(1, $this->graph->getIncomingEdges($nodeB)); // A->B
         $this->assertCount(2, $this->graph->getIncomingEdges($nodeC)); // B->C, A->C
+    }
+
+    public function testGetPathsReturnsPathsBetweenNodes(): void
+    {
+        $this->graph->addNode('A');
+        $this->graph->addNode('B');
+        $edge = $this->graph->connect('A', 'B');
+
+        $paths = $this->graph->getPaths('A', 'B');
+
+        $this->assertCount(1, $paths);
+        $this->assertSame([$edge], $paths[0]->edges);
     }
 
     public function testAddNodeInitializesEdgeArrays(): void
