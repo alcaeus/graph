@@ -102,9 +102,15 @@ final class Graph
      * @param Node<NodeDataType, EdgeDataType> $node
      *
      * @return list<Edge<NodeDataType, EdgeDataType>>
+     *
+     * @throws InvalidArgumentException if the node doesn't belong to this graph.
      */
     public function getIncomingEdges(Node $node): array
     {
+        if ($node->graph !== $this) {
+            throw new InvalidArgumentException(sprintf('Node "%s" does not belong to this graph', $node->id));
+        }
+
         return $this->incomingEdges[$node->id];
     }
 
@@ -112,9 +118,15 @@ final class Graph
      * @param Node<NodeDataType, EdgeDataType> $node
      *
      * @return list<Edge<NodeDataType, EdgeDataType>>
+     *
+     * @throws InvalidArgumentException if the node doesn't belong to this graph.
      */
     public function getOutgoingEdges(Node $node): array
     {
+        if ($node->graph !== $this) {
+            throw new InvalidArgumentException(sprintf('Node "%s" does not belong to this graph', $node->id));
+        }
+
         return $this->outgoingEdges[$node->id];
     }
 

@@ -11,8 +11,11 @@ use Alcaeus\Graph\Node;
 use Alcaeus\Graph\Path;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
+
+use function sprintf;
 
 #[CoversClass(Graph::class)]
 #[UsesClass(Edge::class)]
@@ -276,6 +279,32 @@ class GraphTest extends TestCase
         $this->assertCount(1, $this->graph->getIncomingEdges($nodeA)); // B->A
         $this->assertCount(1, $this->graph->getIncomingEdges($nodeB)); // A->B
         $this->assertCount(2, $this->graph->getIncomingEdges($nodeC)); // B->C, A->C
+    }
+
+    #[TestWith(['node-1'], 'ID also used in this graph')]
+    #[TestWith(['node-2'], 'ID unknown to this graph')]
+    public function testGetOutgoingEdgesForNodeInDifferentGraphThrowsException(string $id): void
+    {
+        $this->graph->addNode('node-1');
+        $node = (new Graph())->addNode($id);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(sprintf('Node "%s" does not belong to this graph', $id));
+
+        $this->graph->getOutgoingEdges($node);
+    }
+
+    #[TestWith(['node-1'], 'ID also used in this graph')]
+    #[TestWith(['node-2'], 'ID unknown to this graph')]
+    public function testGetIncomingEdgesForNodeInDifferentGraphThrowsException(string $id): void
+    {
+        $this->graph->addNode('node-1');
+        $node = (new Graph())->addNode($id);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(sprintf('Node "%s" does not belong to this graph', $id));
+
+        $this->graph->getIncomingEdges($node);
     }
 
     public function testGetPathsReturnsPathsBetweenNodes(): void
