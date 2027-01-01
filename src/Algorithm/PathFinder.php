@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Alcaeus\Graph\Algorithm;
 
-use Alcaeus\Graph\Edge;
 use Alcaeus\Graph\Graph;
 use Alcaeus\Graph\Node;
 use Alcaeus\Graph\Path;
 use InvalidArgumentException;
 
-use function array_merge;
-use function assert;
+use function array_pop;
+use function array_reverse;
+use function count;
 use function sprintf;
 
 /**
@@ -47,9 +47,9 @@ final class PathFinder
      * The result of each query is cached, so repeating a query does not traverse the graph again.
      *
      * Algorithm characteristics:
-     * - Time complexity: O(V! * E) worst case
-     * - Avoids cycles by tracking visited nodes in current path
-     * - Returns all simple paths (no repeated nodes within a single path)
+     * - Returns all simple paths (no repeated nodes within a single path), in depth-first order
+     * - Skips nodes from which the destination cannot be reached
+     * - Time and memory grow with the number of paths, which can be factorial in the number of nodes
      *
      * @param Node<NodeDataType, EdgeDataType>|string $from Starting node (or node ID)
      * @param Node<NodeDataType, EdgeDataType>|string $to   Destination node (or node ID)
@@ -86,62 +86,97 @@ final class PathFinder
             throw new InvalidArgumentException(sprintf('Cannot find paths from node "%s" to itself', $from->id));
         }
 
-        $currentPath = [];
-        $visited = [];
-
         // Store computed paths in cache
-        $this->pathCache[$from->id][$to->id] = $this->depthFirstSearch($from, $to, $currentPath, $visited);
+        $this->pathCache[$from->id][$to->id] = $this->depthFirstSearch($from, $to);
 
         return $this->pathCache[$from->id][$to->id];
     }
 
     /**
-     * Recursive depth-first search to find all paths between two nodes.
+     * Depth-first search to find all paths between two distinct nodes.
      *
-     * @param Node<NodeDataType, EdgeDataType> $current     Current node being explored
+     * The search keeps its own stack instead of recursing, so the length of a path is not limited by the call stack.
+     *
+     * @param Node<NodeDataType, EdgeDataType> $start       Node to start from
      * @param Node<NodeDataType, EdgeDataType> $destination Target node we're trying to reach
-     * @param list<Edge<NodeDataType, EdgeDataType>> $currentPath Edges in the current path being built
-     * @param array<string, bool> $visited     Nodes visited in current path (for cycle detection)
      *
      * @return list<Path<NodeDataType, EdgeDataType>>
      */
-    private function depthFirstSearch(
-        Node $current,
-        Node $destination,
-        array $currentPath,
-        array $visited,
-    ): array {
-        assert($current->id !== $destination->id);
-
-        // Mark current node as visited in this path
-        $visited[$current->id] = true;
+    private function depthFirstSearch(Node $start, Node $destination): array
+    {
+        $canReachDestination = $this->findNodesReaching($destination);
 
         $paths = [];
 
-        // Explore all outgoing edges from current node
-        foreach ($this->graph->getOutgoingEdges($current) as $edge) {
-            $nextNode = $edge->to;
+        // Edges of the path being built, and the nodes on it (for cycle detection)
+        $currentPath = [];
+        $visited     = [$start->id => true];
 
-            // Only continue if we haven't visited this node in the current path
-            // (this prevents infinite loops in cyclic graphs)
-            if (isset($visited[$nextNode->id])) {
+        // Unexplored edges of each node on the path. Edges are popped off the end, hence the reversal.
+        $pending = [array_reverse($this->graph->getOutgoingEdges($start))];
+
+        while ($pending !== []) {
+            $edge = array_pop($pending[count($pending) - 1]);
+
+            // All edges of the last node are explored, so step back
+            if ($edge === null) {
+                array_pop($pending);
+
+                $previousEdge = array_pop($currentPath);
+                if ($previousEdge !== null) {
+                    unset($visited[$previousEdge->to->id]);
+                }
+
                 continue;
             }
 
-            $newPath = [...$currentPath, $edge];
+            $nextNode = $edge->to;
+
+            // Skip nodes already on the path (cycles) and dead ends
+            if (isset($visited[$nextNode->id]) || ! isset($canReachDestination[$nextNode->id])) {
+                continue;
+            }
 
             // If we reached our destination, we found a complete path.
             // Add the new path to the list, but continue exploring other edges.
             if ($nextNode === $destination) {
-                $paths[] = new Path($newPath[0]->from, $nextNode, $newPath);
+                $paths[] = new Path($start, $destination, [...$currentPath, $edge]);
 
                 continue;
             }
 
-            // If we haven't reached the destination yet, recurse deeper.
-            $paths = array_merge($paths, $this->depthFirstSearch($nextNode, $destination, $newPath, $visited));
+            // If we haven't reached the destination yet, go deeper.
+            $currentPath[]         = $edge;
+            $visited[$nextNode->id] = true;
+            $pending[]             = array_reverse($this->graph->getOutgoingEdges($nextNode));
         }
 
         return $paths;
+    }
+
+    /**
+     * Find the nodes that have a path to the destination, including the destination itself.
+     *
+     * @param Node<NodeDataType, EdgeDataType> $destination
+     *
+     * @return array<string, true> Keyed by node ID
+     */
+    private function findNodesReaching(Node $destination): array
+    {
+        $reaching = [$destination->id => true];
+        $queue    = [$destination];
+
+        while ($queue !== []) {
+            foreach ($this->graph->getIncomingEdges(array_pop($queue)) as $edge) {
+                if (isset($reaching[$edge->from->id])) {
+                    continue;
+                }
+
+                $reaching[$edge->from->id] = true;
+                $queue[]                   = $edge->from;
+            }
+        }
+
+        return $reaching;
     }
 }
