@@ -14,8 +14,12 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
+use Random\Engine\Mt19937;
+use Random\Randomizer;
 
 use function array_map;
+use function array_push;
+use function in_array;
 use function microtime;
 use function sort;
 use function sprintf;
@@ -334,6 +338,119 @@ class PathFinderTest extends TestCase
         $this->graph->getPaths('A', 'D');
 
         $this->assertSame($expected, $this->graph->getPaths('A', 'B'));
+    }
+
+    public function testGetPathsHandlesPathsLongerThanTheCallStackAllows(): void
+    {
+        // Deep enough to exhaust memory if each step copied the path, and far past Xdebug's default nesting limit
+        $length = 10_000;
+
+        $this->graph->addNode('0');
+        for ($i = 1; $i <= $length; $i++) {
+            $this->graph->addNode((string) $i);
+            $this->graph->connect((string) ($i - 1), (string) $i);
+        }
+
+        $paths = $this->graph->getPaths('0', (string) $length);
+
+        $this->assertCount(1, $paths);
+        $this->assertSame($length, $paths[0]->getLength());
+    }
+
+    public function testGetPathsDoesNotExploreDeadEnds(): void
+    {
+        // An exhaustive search of this cluster would visit more than 10^17 paths
+        $clusterSize = 20;
+
+        $this->graph->addNode('A');
+        $this->graph->addNode('B');
+
+        for ($i = 0; $i < $clusterSize; $i++) {
+            $this->graph->addNode('dead' . $i);
+            $this->graph->connect('A', 'dead' . $i);
+
+            for ($j = 0; $j < $i; $j++) {
+                $this->graph->connect('dead' . $i, 'dead' . $j);
+                $this->graph->connect('dead' . $j, 'dead' . $i);
+            }
+        }
+
+        $this->graph->connect('A', 'B');
+
+        $paths = array_map(static fn ($path) => (string) $path, $this->graph->getPaths('A', 'B'));
+
+        $this->assertSame(['A -> B'], $paths);
+    }
+
+    public function testGetPathsReturnsPathsInDepthFirstOrder(): void
+    {
+        $this->addGraphWithSharedSegments();
+
+        $paths = array_map(static fn ($path) => (string) $path, $this->graph->getPaths('A', 'D'));
+
+        $this->assertSame(['A -> B -> D', 'A -> C -> B -> D'], $paths);
+    }
+
+    #[TestWith([1])]
+    #[TestWith([2])]
+    #[TestWith([3])]
+    public function testGetPathsMatchesExhaustiveSearchOnRandomGraphs(int $seed): void
+    {
+        $randomizer = new Randomizer(new Mt19937($seed));
+
+        for ($run = 0; $run < 100; $run++) {
+            $graph     = new Graph();
+            $nodeCount = $randomizer->getInt(2, 6);
+            $edgeCount = $randomizer->getInt(0, 14);
+
+            for ($i = 0; $i < $nodeCount; $i++) {
+                $graph->addNode('n' . $i);
+            }
+
+            for ($i = 0; $i < $edgeCount; $i++) {
+                $graph->connect(
+                    'n' . $randomizer->getInt(0, $nodeCount - 1),
+                    'n' . $randomizer->getInt(0, $nodeCount - 1),
+                );
+            }
+
+            $from = $graph->getNode('n0');
+            $to   = $graph->getNode('n1');
+
+            $this->assertSame(
+                $this->searchExhaustively([], $from, $to),
+                array_map(static fn ($path) => $path->edges, $graph->getPaths($from, $to)),
+            );
+        }
+    }
+
+    /**
+     * Straightforward recursive search, used as a reference for the optimised one.
+     *
+     * @param list<Edge> $path
+     *
+     * @return list<list<Edge>>
+     */
+    private function searchExhaustively(array $path, Node $current, Node $destination): array
+    {
+        $paths   = [];
+        $visited = [$current, ...array_map(static fn (Edge $edge) => $edge->from, $path)];
+
+        foreach ($current->outgoingEdges as $edge) {
+            if (in_array($edge->to, $visited, true)) {
+                continue;
+            }
+
+            if ($edge->to === $destination) {
+                $paths[] = [...$path, $edge];
+
+                continue;
+            }
+
+            array_push($paths, ...$this->searchExhaustively([...$path, $edge], $edge->to, $destination));
+        }
+
+        return $paths;
     }
 
     /** Edges: A -> B, A -> C, C -> B, B -> D */

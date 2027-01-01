@@ -15,12 +15,13 @@ change between versions. See `README.md` for usage.
 | Run tests | `vendor/bin/phpunit` |
 | Run one test | `vendor/bin/phpunit --filter testName` |
 | Coverage (needs pcov or Xdebug) | `XDEBUG_MODE=coverage vendor/bin/phpunit --coverage-text` |
+| Run benchmarks | `vendor/bin/phpbench run --report=aggregate` |
 | Static analysis | `vendor/bin/phpstan analyse` |
 | Check code style | `vendor/bin/phpcs` |
 | Fix code style | `vendor/bin/phpcbf` |
 
-Tests, PHPStan and phpcs each have a workflow in `.github/workflows/`, run for pull requests and pushes to `main`.
-All three must pass. PHP and Composer setup is shared in `.github/actions/setup`. Coverage is uploaded to Codecov.
+Tests, PHPStan, phpcs and benchmarks each have a workflow in `.github/workflows/`, run for pull requests and pushes to
+`main`. All four must pass. The benchmark job fails on errors and wrong results, not on slower timings. PHP and Composer setup is shared in `.github/actions/setup`. Coverage is uploaded to Codecov.
 
 ## Layout
 
@@ -28,6 +29,7 @@ All three must pass. PHP and Composer setup is shared in `.github/actions/setup`
 - `src/Node.php`, `src/Edge.php`: graph elements with optional data.
 - `src/Path.php`: readonly value object for a sequence of edges; the constructor validates continuity.
 - `src/Algorithm/PathFinder.php`: depth-first search for all simple paths.
+- `benchmarks/`: PHPBench benchmarks, namespace `Alcaeus\Graph\Benchmarks`. See `README.md` for comparing runs.
 - `tests/`: PHPUnit tests. `PathFinder` tests are in `tests/PathFinder/`.
 
 The namespace is `Alcaeus\Graph` (`src/`), and `Alcaeus\Graph\Tests` for `tests/` (PSR-4).
@@ -45,7 +47,7 @@ The namespace is `Alcaeus\Graph` (`src/`), and `Alcaeus\Graph\Tests` for `tests/
 
 ## Code style
 
-- phpcs applies the Doctrine Coding Standard (with a few sniffs disabled in `phpcs.xml`) to `src/` and `tests/`.
+- phpcs applies the Doctrine Coding Standard (with a few sniffs disabled in `phpcs.xml`) to `src/`, `tests/` and `benchmarks/`.
 - PHPStan runs at level 10 on `src/`.
 - Classes in `src/` are `final`, and all PHP files declare `strict_types=1`.
 - Generics are declared in PHPDoc as `@template NodeDataType` and `@template EdgeDataType`; carry them through new types.
