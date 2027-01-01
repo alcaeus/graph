@@ -1,0 +1,25 @@
+name: Benchmarks
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  benchmarks:
+    runs-on: ubuntu-latest
+    # A search that explores dead ends again would not finish
+    timeout-minutes: 10
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v5
+
+    - name: Setup PHP and Dependencies
+      uses: ./.github/actions/setup
+
+    - name: Run benchmarks
+      run: vendor/bin/phpbench run --report=aggregate --progress=plain

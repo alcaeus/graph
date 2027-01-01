@@ -171,7 +171,8 @@ vendor/bin/phpbench run --report=aggregate --tag=before
 vendor/bin/phpbench run --report=aggregate --ref=before
 ```
 
-Timings depend on the machine, so only compare runs made on the same one.
+Timings depend on the machine, so only compare runs made on the same one. CI runs the benchmarks to check that they
+complete with the expected results, but does not fail on slower timings.
 
 ### Code Quality
 

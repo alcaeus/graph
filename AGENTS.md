@@ -20,8 +20,8 @@ change between versions. See `README.md` for usage.
 | Check code style | `vendor/bin/phpcs` |
 | Fix code style | `vendor/bin/phpcbf` |
 
-Tests, PHPStan and phpcs each have a workflow in `.github/workflows/`, run for pull requests and pushes to `main`.
-All three must pass. PHP and Composer setup is shared in `.github/actions/setup`. Coverage is uploaded to Codecov.
+Tests, PHPStan, phpcs and benchmarks each have a workflow in `.github/workflows/`, run for pull requests and pushes to
+`main`. All four must pass. The benchmark job fails on errors and wrong results, not on slower timings. PHP and Composer setup is shared in `.github/actions/setup`. Coverage is uploaded to Codecov.
 
 ## Layout
 
