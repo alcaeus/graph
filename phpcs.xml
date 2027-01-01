@@ -19,6 +19,7 @@
     <!-- Scan these directories -->
     <file>src</file>
     <file>tests</file>
+    <file>benchmarks</file>
 
     <!-- Show progress -->
     <arg value="p"/>

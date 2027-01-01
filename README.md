@@ -144,6 +144,7 @@ $edge = $typedGraph->connect($nodeA, $nodeB, ['distance' => 100, 'mode' => 'car'
 
 The library includes several performance optimizations:
 
+- **Dead-End Pruning**: Path finding skips nodes from which the destination cannot be reached
 - **Result Caching**: The result of each query is cached and reused when the query is repeated
 - **Algorithm Separation**: Algorithms are instantiated per graph instance and cache independently
 - **Lazy Evaluation**: Algorithm instances are created only when needed
@@ -156,6 +157,21 @@ The library includes several performance optimizations:
 ```bash
 vendor/bin/phpunit
 ```
+
+### Benchmarks
+
+[PHPBench](https://phpbench.readthedocs.io/) benchmarks for the algorithms are in `benchmarks/`. To check a change for
+performance regressions, record a baseline before making it and compare against it afterwards:
+
+```bash
+# Before the change
+vendor/bin/phpbench run --report=aggregate --tag=before
+
+# After the change
+vendor/bin/phpbench run --report=aggregate --ref=before
+```
+
+Timings depend on the machine, so only compare runs made on the same one.
 
 ### Code Quality
 
