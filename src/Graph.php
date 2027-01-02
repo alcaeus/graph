@@ -68,6 +68,16 @@ final class Graph
     }
 
     /**
+     * Whether this node is part of this graph. Another node with the same ID does not count.
+     *
+     * @param Node<NodeDataType, EdgeDataType> $node
+     */
+    public function contains(Node $node): bool
+    {
+        return ($this->nodes[$node->id] ?? null) === $node;
+    }
+
+    /**
      * @param Node<NodeDataType, EdgeDataType>|string $from
      * @param Node<NodeDataType, EdgeDataType>|string $to
      * @param EdgeDataType $data
@@ -78,14 +88,14 @@ final class Graph
     {
         if (is_string($from)) {
             $from = $this->getNode($from);
-        } elseif ($from->graph !== $this) {
-            throw new InvalidArgumentException(sprintf('Node "%s" does not belong to this graph', $from->id));
+        } else {
+            $this->assertContains($from);
         }
 
         if (is_string($to)) {
             $to = $this->getNode($to);
-        } elseif ($to->graph !== $this) {
-            throw new InvalidArgumentException(sprintf('Node "%s" does not belong to this graph', $to->id));
+        } else {
+            $this->assertContains($to);
         }
 
         // Clear cache since graph structure is changing
@@ -107,9 +117,7 @@ final class Graph
      */
     public function getIncomingEdges(Node $node): array
     {
-        if ($node->graph !== $this) {
-            throw new InvalidArgumentException(sprintf('Node "%s" does not belong to this graph', $node->id));
-        }
+        $this->assertContains($node);
 
         return $this->incomingEdges[$node->id];
     }
@@ -123,11 +131,21 @@ final class Graph
      */
     public function getOutgoingEdges(Node $node): array
     {
-        if ($node->graph !== $this) {
-            throw new InvalidArgumentException(sprintf('Node "%s" does not belong to this graph', $node->id));
-        }
+        $this->assertContains($node);
 
         return $this->outgoingEdges[$node->id];
+    }
+
+    /**
+     * @param Node<NodeDataType, EdgeDataType> $node
+     *
+     * @throws InvalidArgumentException if the node doesn't belong to this graph.
+     */
+    private function assertContains(Node $node): void
+    {
+        if (! $this->contains($node)) {
+            throw new InvalidArgumentException(sprintf('Node "%s" does not belong to this graph', $node->id));
+        }
     }
 
     /**

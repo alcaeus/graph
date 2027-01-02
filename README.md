@@ -67,6 +67,12 @@ foreach ($outgoingEdges as $edge) {
 }
 ```
 
+### Node Ownership
+
+Create nodes with `Graph::addNode()` and edges with `Graph::connect()`; their constructors are internal. Methods that
+take a `Node` throw `InvalidArgumentException` unless that exact node is part of the graph, which you can check with
+`$graph->contains($node)`.
+
 ### Advanced Pathfinding
 
 The library includes a pathfinding algorithm that caches its results:

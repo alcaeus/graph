@@ -18,6 +18,8 @@ final class Edge
     // phpcs:enable
 
     /**
+     * @internal Use Graph::connect() to create edges.
+     *
      * @param Node<NodeDataType, EdgeDataType> $from
      * @param Node<NodeDataType, EdgeDataType> $to
      * @param EdgeDataType $data

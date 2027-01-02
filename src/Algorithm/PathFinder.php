@@ -69,11 +69,11 @@ final class PathFinder
         }
 
         // Validate nodes belong to this graph
-        if ($from->graph !== $this->graph) {
+        if (! $this->graph->contains($from)) {
             throw new InvalidArgumentException(sprintf('Node "%s" does not belong to this graph', $from->id));
         }
 
-        if ($to->graph !== $this->graph) {
+        if (! $this->graph->contains($to)) {
             throw new InvalidArgumentException(sprintf('Node "%s" does not belong to this graph', $to->id));
         }
 
