@@ -161,6 +161,23 @@ final class Graph
     }
 
     /**
+     * The edge lists, keyed by node ID.
+     *
+     * For algorithms, which only reach nodes of this graph and so can skip the ownership check for each of them.
+     *
+     * @internal
+     *
+     * @return array{
+     *     array<string, list<Edge<NodeDataType, EdgeDataType>>>,
+     *     array<string, list<Edge<NodeDataType, EdgeDataType>>>,
+     * } Outgoing and incoming edges
+     */
+    public function getAdjacencyLists(): array
+    {
+        return [$this->outgoingEdges, $this->incomingEdges];
+    }
+
+    /**
      * Clear all path computation caches.
      *
      * This method is called whenever the graph structure changes (nodes or edges added)

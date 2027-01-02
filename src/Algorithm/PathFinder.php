@@ -113,18 +113,13 @@ final class PathFinder
     {
         if (! $from instanceof Node) {
             $from = $this->graph->getNode($from);
+        } elseif (! $this->graph->contains($from)) {
+            throw new InvalidArgumentException(sprintf('Node "%s" does not belong to this graph', $from->id));
         }
 
         if (! $to instanceof Node) {
             $to = $this->graph->getNode($to);
-        }
-
-        // Validate nodes belong to this graph
-        if (! $this->graph->contains($from)) {
-            throw new InvalidArgumentException(sprintf('Node "%s" does not belong to this graph', $from->id));
-        }
-
-        if (! $this->graph->contains($to)) {
+        } elseif (! $this->graph->contains($to)) {
             throw new InvalidArgumentException(sprintf('Node "%s" does not belong to this graph', $to->id));
         }
 
@@ -151,6 +146,7 @@ final class PathFinder
      */
     private function depthFirstSearch(Node $start, Node $destination, ?int $maxLength = null): Generator
     {
+        [$outgoingEdges]     = $this->graph->getAdjacencyLists();
         $canReachDestination = $this->findNodesReaching($destination);
 
         // Edges of the path being built
@@ -197,7 +193,7 @@ final class PathFinder
                 // Keep the node blocked until one of its successors is unblocked
                 $blocked[$node->id] = false;
 
-                foreach ($this->graph->getOutgoingEdges($node) as $outgoingEdge) {
+                foreach ($outgoingEdges[$node->id] as $outgoingEdge) {
                     $waiting[$outgoingEdge->to->id][$node->id] = $node->id;
                 }
 
@@ -224,12 +220,9 @@ final class PathFinder
             // If we haven't reached the destination yet, go deeper.
             $currentPath[]          = $edge;
             $blocked[$nextNode->id] = true;
-            $pending[]              = $this->edgesToExplore(
-                $nextNode,
-                $destination,
-                $blocked,
-                $maxLength === null ? null : $maxLength - count($currentPath),
-            );
+            $pending[]              = $maxLength === null
+                ? array_reverse($outgoingEdges[$nextNode->id])
+                : $this->edgesToExplore($nextNode, $destination, $blocked, $maxLength - count($currentPath));
             $found[]                = false;
         }
     }
@@ -300,12 +293,14 @@ final class PathFinder
         $reaching = [$destination->id => true];
         $current  = [$destination];
 
+        [, $incomingEdges] = $this->graph->getAdjacencyLists();
+
         // Breadth-first, one distance at a time
         for ($distance = 1; $distance <= $maxDistance && $current !== []; $distance++) {
             $next = [];
 
             foreach ($current as $node) {
-                foreach ($this->graph->getIncomingEdges($node) as $edge) {
+                foreach ($incomingEdges[$node->id] as $edge) {
                     if (isset($reaching[$edge->from->id]) || isset($excluded[$edge->from->id])) {
                         continue;
                     }
