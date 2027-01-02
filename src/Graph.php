@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Alcaeus\Graph;
 
 use Alcaeus\Graph\Algorithm\PathFinder;
+use Generator;
 use InvalidArgumentException;
+use LogicException;
 
 use function is_string;
 use function sprintf;
@@ -34,6 +36,16 @@ final class Graph
      * @var PathFinder<NodeDataType, EdgeDataType>|null
      */
     private ?PathFinder $pathFinder = null;
+
+    /**
+     * Nodes and edges refer to their graph, so a copy would still point to the original.
+     *
+     * @throws LogicException always.
+     */
+    public function __clone()
+    {
+        throw new LogicException('Cloning a graph is not supported');
+    }
 
     /**
      * @param NodeDataType $data
@@ -68,6 +80,16 @@ final class Graph
     }
 
     /**
+     * Whether this node is part of this graph. Another node with the same ID does not count.
+     *
+     * @param Node<NodeDataType, EdgeDataType> $node
+     */
+    public function contains(Node $node): bool
+    {
+        return ($this->nodes[$node->id] ?? null) === $node;
+    }
+
+    /**
      * @param Node<NodeDataType, EdgeDataType>|string $from
      * @param Node<NodeDataType, EdgeDataType>|string $to
      * @param EdgeDataType $data
@@ -78,14 +100,14 @@ final class Graph
     {
         if (is_string($from)) {
             $from = $this->getNode($from);
-        } elseif ($from->graph !== $this) {
-            throw new InvalidArgumentException(sprintf('Node "%s" does not belong to this graph', $from->id));
+        } else {
+            $this->assertContains($from);
         }
 
         if (is_string($to)) {
             $to = $this->getNode($to);
-        } elseif ($to->graph !== $this) {
-            throw new InvalidArgumentException(sprintf('Node "%s" does not belong to this graph', $to->id));
+        } else {
+            $this->assertContains($to);
         }
 
         // Clear cache since graph structure is changing
@@ -107,9 +129,7 @@ final class Graph
      */
     public function getIncomingEdges(Node $node): array
     {
-        if ($node->graph !== $this) {
-            throw new InvalidArgumentException(sprintf('Node "%s" does not belong to this graph', $node->id));
-        }
+        $this->assertContains($node);
 
         return $this->incomingEdges[$node->id];
     }
@@ -123,11 +143,38 @@ final class Graph
      */
     public function getOutgoingEdges(Node $node): array
     {
-        if ($node->graph !== $this) {
-            throw new InvalidArgumentException(sprintf('Node "%s" does not belong to this graph', $node->id));
-        }
+        $this->assertContains($node);
 
         return $this->outgoingEdges[$node->id];
+    }
+
+    /**
+     * @param Node<NodeDataType, EdgeDataType> $node
+     *
+     * @throws InvalidArgumentException if the node doesn't belong to this graph.
+     */
+    private function assertContains(Node $node): void
+    {
+        if (! $this->contains($node)) {
+            throw new InvalidArgumentException(sprintf('Node "%s" does not belong to this graph', $node->id));
+        }
+    }
+
+    /**
+     * The edge lists, keyed by node ID.
+     *
+     * For algorithms, which only reach nodes of this graph and so can skip the ownership check for each of them.
+     *
+     * @internal
+     *
+     * @return array{
+     *     array<string, list<Edge<NodeDataType, EdgeDataType>>>,
+     *     array<string, list<Edge<NodeDataType, EdgeDataType>>>,
+     * } Outgoing and incoming edges
+     */
+    public function getAdjacencyLists(): array
+    {
+        return [$this->outgoingEdges, $this->incomingEdges];
     }
 
     /**
@@ -158,5 +205,26 @@ final class Graph
         $this->pathFinder ??= new PathFinder($this);
 
         return $this->pathFinder->findAllPaths($from, $to);
+    }
+
+    /**
+     * Find paths from one node to another one at a time, optionally limited in length.
+     *
+     * @see PathFinder::iteratePaths()
+     *
+     * @param Node<NodeDataType, EdgeDataType>|string $from      Starting node (or node ID)
+     * @param Node<NodeDataType, EdgeDataType>|string $to        Destination node (or node ID)
+     * @param int|null                                $maxLength Highest number of edges in a path, or null for no limit
+     *
+     * @return Generator<int, Path<NodeDataType, EdgeDataType>>
+     *
+     * @throws InvalidArgumentException if nodes don't exist, don't belong to this graph, or if they are identical,
+     *                                  or if the maximum length is less than 1.
+     */
+    public function iteratePaths(Node|string $from, Node|string $to, ?int $maxLength = null): Generator
+    {
+        $this->pathFinder ??= new PathFinder($this);
+
+        return $this->pathFinder->iteratePaths($from, $to, $maxLength);
     }
 }

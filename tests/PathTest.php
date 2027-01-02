@@ -19,9 +19,13 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(Node::class)]
 class PathTest extends TestCase
 {
+    /** @var Graph<mixed, mixed> */
     private Graph $graph;
+    /** @var Node<mixed, mixed> */
     private Node $nodeA;
+    /** @var Node<mixed, mixed> */
     private Node $nodeB;
+    /** @var Node<mixed, mixed> */
     private Node $nodeC;
 
     protected function setUp(): void
@@ -169,6 +173,14 @@ class PathTest extends TestCase
         $this->expectExceptionMessage('Path does not end at the expected node');
 
         new Path($this->nodeA, $this->nodeC, [$edge]); // Edge goes to B, not C
+    }
+
+    public function testValidationFailsWhenEmptyPathHasDifferentStartAndEnd(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Path does not end at the expected node. Expected "B", got "A"');
+
+        new Path($this->nodeA, $this->nodeB, []);
     }
 
     public function testValidationPassesForValidPath(): void

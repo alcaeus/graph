@@ -19,7 +19,7 @@ final class GraphFactory
     /**
      * A single path of the given number of edges.
      *
-     * @return Graph<null, null>
+     * @return Graph<mixed, mixed>
      */
     public static function chain(int $length): Graph
     {
@@ -40,7 +40,7 @@ final class GraphFactory
     /**
      * Fully connected consecutive layers, giving width ** depth paths.
      *
-     * @return Graph<null, null>
+     * @return Graph<mixed, mixed>
      */
     public static function layered(int $width, int $depth): Graph
     {
@@ -73,7 +73,7 @@ final class GraphFactory
     /**
      * Every node connected to every other node. "start" and "end" are two of the nodes.
      *
-     * @return Graph<null, null>
+     * @return Graph<mixed, mixed>
      */
     public static function complete(int $size): Graph
     {
@@ -101,7 +101,7 @@ final class GraphFactory
      * A direct edge from "start" to "end", plus a fully connected cluster that is reachable from "start" but does not
      * lead to "end".
      *
-     * @return Graph<null, null>
+     * @return Graph<mixed, mixed>
      */
     public static function deadEnd(int $clusterSize): Graph
     {
@@ -125,6 +125,39 @@ final class GraphFactory
         }
 
         $graph->connect($start, $graph->addNode('end'));
+
+        return $graph;
+    }
+
+    /**
+     * A single path through "hub", plus a fully connected cluster that only leads to "end" back through "hub".
+     *
+     * @return Graph<mixed, mixed>
+     */
+    public static function trap(int $clusterSize): Graph
+    {
+        $graph = new Graph();
+        $start = $graph->addNode('start');
+        $hub   = $graph->addNode('hub');
+        $graph->connect($start, $hub);
+        $graph->connect($hub, $graph->addNode('end'));
+
+        $cluster = [];
+        for ($i = 0; $i < $clusterSize; $i++) {
+            $cluster[] = $node = $graph->addNode('n' . $i);
+            $graph->connect($hub, $node);
+            $graph->connect($node, $hub);
+        }
+
+        foreach ($cluster as $from) {
+            foreach ($cluster as $to) {
+                if ($from === $to) {
+                    continue;
+                }
+
+                $graph->connect($from, $to);
+            }
+        }
 
         return $graph;
     }

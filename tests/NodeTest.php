@@ -11,13 +11,13 @@ use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
-use stdClass;
 
 #[CoversClass(Node::class)]
 #[UsesClass(Edge::class)]
 #[UsesClass(Graph::class)]
 class NodeTest extends TestCase
 {
+    /** @var Graph<mixed, mixed> */
     private Graph $graph;
 
     protected function setUp(): void
@@ -35,38 +35,12 @@ class NodeTest extends TestCase
         $this->assertSame($data, $node->data);
     }
 
-    public function testCanCreateNodeWithStringData(): void
-    {
-        $node = $this->graph->addNode('node-1', 'simple string data');
-
-        $this->assertEquals('node-1', $node->id);
-        $this->assertEquals('simple string data', $node->data);
-    }
-
-    public function testCanCreateNodeWithNullData(): void
-    {
-        $node = $this->graph->addNode('node-1', null);
-
-        $this->assertEquals('node-1', $node->id);
-        $this->assertNull($node->data);
-    }
-
     public function testCanCreateNodeWithoutData(): void
     {
         $node = $this->graph->addNode('node-1');
 
         $this->assertEquals('node-1', $node->id);
         $this->assertNull($node->data);
-    }
-
-    public function testCanCreateNodeWithObjectData(): void
-    {
-        $data = new stdClass();
-        $data->property = 'value';
-        $node = $this->graph->addNode('node-1', $data);
-
-        $this->assertEquals('node-1', $node->id);
-        $this->assertSame($data, $node->data);
     }
 
     public function testIncomingEdgesInitiallyEmpty(): void

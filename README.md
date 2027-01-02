@@ -67,6 +67,12 @@ foreach ($outgoingEdges as $edge) {
 }
 ```
 
+### Node Ownership
+
+Create nodes with `Graph::addNode()` and edges with `Graph::connect()`; their constructors are internal. Methods that
+take a `Node` throw `InvalidArgumentException` unless that exact node is part of the graph, which you can check with
+`$graph->contains($node)`.
+
 ### Advanced Pathfinding
 
 The library includes a pathfinding algorithm that caches its results:
@@ -89,6 +95,17 @@ foreach ($paths as $path) {
     }
 }
 ```
+
+When there may be too many paths to hold in memory, iterate over them instead, optionally limiting their length:
+
+```php
+// Paths of at most 3 edges, found one at a time and not cached
+foreach ($graph->iteratePaths($nodeA, $nodeC, maxLength: 3) as $path) {
+    echo "Path: {$path}\n";
+}
+```
+
+Do not modify the graph while iterating.
 
 ### Complex Graph Example
 
@@ -144,7 +161,8 @@ $edge = $typedGraph->connect($nodeA, $nodeB, ['distance' => 100, 'mode' => 'car'
 
 The library includes several performance optimizations:
 
-- **Dead-End Pruning**: Path finding skips nodes from which the destination cannot be reached
+- **Dead-End Pruning**: Path finding skips nodes from which the destination cannot be reached, including those that
+  only reach it through the path being followed
 - **Result Caching**: The result of each query is cached and reused when the query is repeated
 - **Algorithm Separation**: Algorithms are instantiated per graph instance and cache independently
 - **Lazy Evaluation**: Algorithm instances are created only when needed

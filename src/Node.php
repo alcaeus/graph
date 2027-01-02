@@ -23,6 +23,8 @@ final class Node
     // phpcs:enable
 
     /**
+     * @internal Use Graph::addNode() to create nodes.
+     *
      * @param Graph<NodeDataType, EdgeDataType> $graph
      * @param NodeDataType $data
      */

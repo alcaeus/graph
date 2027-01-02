@@ -20,10 +20,10 @@ use function sprintf;
  */
 final class PathFinderBench
 {
-    /** @var Graph<null, null> */
+    /** @var Graph<mixed, mixed> */
     private Graph $graph;
 
-    /** @var PathFinder<null, null> */
+    /** @var PathFinder<mixed, mixed> */
     private PathFinder $warmPathFinder;
 
     /** @param array{length: int} $params */
@@ -57,6 +57,15 @@ final class PathFinderBench
     #[ParamProviders('provideDeadEnds')]
     #[Revs(5)]
     public function benchDeadEnd(array $params): void
+    {
+        $this->search();
+    }
+
+    /** @param array{clusterSize: int} $params */
+    #[BeforeMethods('setUpTrap')]
+    #[ParamProviders('provideDeadEnds')]
+    #[Revs(5)]
+    public function benchTrap(array $params): void
     {
         $this->search();
     }
@@ -120,6 +129,12 @@ final class PathFinderBench
         $this->setUpGraph(GraphFactory::deadEnd($params['clusterSize']), 1);
     }
 
+    /** @param array{clusterSize: int} $params */
+    public function setUpTrap(array $params): void
+    {
+        $this->setUpGraph(GraphFactory::trap($params['clusterSize']), 1);
+    }
+
     public function setUpCached(): void
     {
         $this->graph          = GraphFactory::layered(4, 5);
@@ -130,7 +145,7 @@ final class PathFinderBench
     /**
      * Rejects a wrong result before measuring, so that a broken search cannot pass as a fast one.
      *
-     * @param Graph<null, null> $graph
+     * @param Graph<mixed, mixed> $graph
      */
     private function setUpGraph(Graph $graph, int $expectedPaths): void
     {

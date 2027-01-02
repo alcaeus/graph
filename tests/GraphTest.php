@@ -9,8 +9,11 @@ use Alcaeus\Graph\Edge;
 use Alcaeus\Graph\Graph;
 use Alcaeus\Graph\Node;
 use Alcaeus\Graph\Path;
+use Closure;
 use InvalidArgumentException;
+use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
@@ -24,6 +27,7 @@ use function sprintf;
 #[UsesClass(PathFinder::class)]
 class GraphTest extends TestCase
 {
+    /** @var Graph<mixed, mixed> */
     private Graph $graph;
 
     protected function setUp(): void
@@ -319,14 +323,70 @@ class GraphTest extends TestCase
         $this->assertSame([$edge], $paths[0]->edges);
     }
 
+    public function testIteratePathsReturnsPathsBetweenNodes(): void
+    {
+        $this->graph->addNode('A');
+        $this->graph->addNode('B');
+        $edge = $this->graph->connect('A', 'B');
+
+        $this->assertSame([$edge], $this->graph->iteratePaths('A', 'B')->current()->edges);
+    }
+
     public function testAddNodeInitializesEdgeArrays(): void
     {
         $node = $this->graph->addNode('test-node', 'data');
 
         // Should be able to get edges without errors
-        $this->assertIsArray($this->graph->getOutgoingEdges($node));
-        $this->assertIsArray($this->graph->getIncomingEdges($node));
         $this->assertEmpty($this->graph->getOutgoingEdges($node));
         $this->assertEmpty($this->graph->getIncomingEdges($node));
+    }
+
+    public function testCannotBeCloned(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('Cloning a graph is not supported');
+
+        $this->assertNotSame($this->graph, clone $this->graph);
+    }
+
+    public function testContainsOnlyItsOwnNodes(): void
+    {
+        $node = $this->graph->addNode('A');
+
+        $this->assertTrue($this->graph->contains($node));
+        $this->assertFalse($this->graph->contains((new Graph())->addNode('A')));
+        $this->assertFalse($this->graph->contains(new Node($this->graph, 'A')));
+        $this->assertFalse($this->graph->contains(new Node($this->graph, 'ghost')));
+    }
+
+    /** @param Closure(Graph<mixed, mixed>, Node<mixed, mixed>): mixed $operation */
+    #[DataProvider('provideNodeOperations')]
+    public function testRejectsNodeThatWasNotAddedToTheGraph(Closure $operation): void
+    {
+        $this->graph->addNode('A');
+        $this->graph->addNode('B');
+
+        foreach (['A', 'ghost'] as $id) {
+            try {
+                $operation($this->graph, new Node($this->graph, $id));
+                $this->fail('Expected an InvalidArgumentException');
+            } catch (InvalidArgumentException $e) {
+                $this->assertSame(sprintf('Node "%s" does not belong to this graph', $id), $e->getMessage());
+            }
+        }
+
+        $this->assertSame([], $this->graph->getOutgoingEdges($this->graph->getNode('A')));
+        $this->assertSame([], $this->graph->getIncomingEdges($this->graph->getNode('A')));
+    }
+
+    /** @return iterable<string, array{Closure(Graph<mixed, mixed>, Node<mixed, mixed>): mixed}> */
+    public static function provideNodeOperations(): iterable
+    {
+        yield 'connect from' => [static fn (Graph $graph, Node $node) => $graph->connect($node, 'A')];
+        yield 'connect to' => [static fn (Graph $graph, Node $node) => $graph->connect('A', $node)];
+        yield 'outgoing edges' => [static fn (Graph $graph, Node $node) => $graph->getOutgoingEdges($node)];
+        yield 'incoming edges' => [static fn (Graph $graph, Node $node) => $graph->getIncomingEdges($node)];
+        yield 'paths from' => [static fn (Graph $graph, Node $node) => $graph->getPaths($node, 'B')];
+        yield 'paths to' => [static fn (Graph $graph, Node $node) => $graph->getPaths('B', $node)];
     }
 }

@@ -17,10 +17,13 @@ use PHPUnit\Framework\TestCase;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
 
+use function array_filter;
 use function array_map;
 use function array_push;
+use function array_values;
+use function count;
 use function in_array;
-use function microtime;
+use function iterator_to_array;
 use function sort;
 use function sprintf;
 use function strcmp;
@@ -33,6 +36,7 @@ use function usort;
 #[UsesClass(Path::class)]
 class PathFinderTest extends TestCase
 {
+    /** @var Graph<mixed, mixed> */
     private Graph $graph;
 
     protected function setUp(): void
@@ -275,33 +279,6 @@ class PathFinderTest extends TestCase
         $this->graph->getPaths($nodes['A'], $nodes['B']);
     }
 
-    public function testGetPathsPerformanceWithLargeGraph(): void
-    {
-        // Create a linear chain of nodes to test performance
-        $nodeCount = 50;
-        $nodes = [];
-
-        for ($i = 0; $i < $nodeCount; $i++) {
-            $nodes[$i] = $this->graph->addNode(sprintf('node_%s', $i));
-            if ($i <= 0) {
-                continue;
-            }
-
-            $this->graph->connect($nodes[$i - 1], $nodes[$i], sprintf('edge_%s', $i));
-        }
-
-        $startTime = microtime(true);
-        $paths = $this->graph->getPaths($nodes[0], $nodes[$nodeCount - 1]);
-        $endTime = microtime(true);
-
-        // Should find exactly one path in a linear graph
-        $this->assertCount(1, $paths);
-        $this->assertEquals($nodeCount - 1, $paths[0]->getLength());
-
-        // Performance check: should complete in reasonable time (less than 1 second)
-        $this->assertLessThan(1.0, $endTime - $startTime);
-    }
-
     public function testGetPathsWithSelfLoop(): void
     {
         $nodeA = $this->graph->addNode('A');
@@ -382,6 +359,76 @@ class PathFinderTest extends TestCase
         $this->assertSame(['A -> B'], $paths);
     }
 
+    public function testGetPathsDoesNotRepeatDeadEndsBehindTheCurrentPath(): void
+    {
+        // The cluster only leads to B through "hub", which is on every path that enters the cluster
+        $clusterSize = 20;
+
+        $this->graph->addNode('A');
+        $this->graph->addNode('hub');
+        $this->graph->addNode('B');
+        $this->graph->connect('A', 'hub');
+        $this->graph->connect('hub', 'B');
+
+        for ($i = 0; $i < $clusterSize; $i++) {
+            $this->graph->addNode('c' . $i);
+            $this->graph->connect('hub', 'c' . $i);
+            $this->graph->connect('c' . $i, 'hub');
+
+            for ($j = 0; $j < $i; $j++) {
+                $this->graph->connect('c' . $i, 'c' . $j);
+                $this->graph->connect('c' . $j, 'c' . $i);
+            }
+        }
+
+        $paths = array_map(static fn ($path) => (string) $path, $this->graph->getPaths('A', 'B'));
+
+        $this->assertSame(['A -> hub -> B'], $paths);
+    }
+
+    public function testIteratePathsFindsPathsWithoutBuildingAllOfThem(): void
+    {
+        // A complete graph of this size has more than 10^17 paths between two of its nodes
+        for ($i = 0; $i < 20; $i++) {
+            $this->graph->addNode('n' . $i);
+        }
+
+        for ($i = 0; $i < 20; $i++) {
+            for ($j = 0; $j < 20; $j++) {
+                $this->graph->connect('n' . $i, 'n' . $j);
+            }
+        }
+
+        $this->assertSame('n0 -> n1', (string) $this->graph->iteratePaths('n0', 'n1')->current());
+        $this->assertCount(19, iterator_to_array($this->graph->iteratePaths('n0', 'n1', 2), false));
+    }
+
+    public function testIteratePathsWithMaximumLength(): void
+    {
+        $this->addGraphWithSharedSegments();
+
+        $paths = iterator_to_array($this->graph->iteratePaths('A', 'D', 2), false);
+
+        $this->assertSame(['A -> B -> D'], array_map(static fn ($path) => (string) $path, $paths));
+    }
+
+    #[TestWith(['A', 'A', null, 'Cannot find paths from node "A" to itself'])]
+    #[TestWith(['A', 'X', null, 'Node with ID "X" not found'])]
+    #[TestWith(['A', 'B', 0, 'Maximum path length must be at least 1, got 0'])]
+    public function testIteratePathsRejectsInvalidArgumentsImmediately(
+        string $from,
+        string $to,
+        ?int $maxLength,
+        string $message,
+    ): void {
+        $this->addGraphWithSharedSegments();
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage($message);
+
+        $this->graph->iteratePaths($from, $to, $maxLength);
+    }
+
     public function testGetPathsReturnsPathsInDepthFirstOrder(): void
     {
         $this->addGraphWithSharedSegments();
@@ -398,10 +445,10 @@ class PathFinderTest extends TestCase
     {
         $randomizer = new Randomizer(new Mt19937($seed));
 
-        for ($run = 0; $run < 100; $run++) {
+        for ($run = 0; $run < 500; $run++) {
             $graph     = new Graph();
-            $nodeCount = $randomizer->getInt(2, 6);
-            $edgeCount = $randomizer->getInt(0, 14);
+            $nodeCount = $randomizer->getInt(2, 8);
+            $edgeCount = $randomizer->getInt(0, 20);
 
             for ($i = 0; $i < $nodeCount; $i++) {
                 $graph->addNode('n' . $i);
@@ -417,9 +464,16 @@ class PathFinderTest extends TestCase
             $from = $graph->getNode('n0');
             $to   = $graph->getNode('n1');
 
+            $expected = $this->searchExhaustively([], $from, $to);
+
+            $this->assertSame($expected, array_map(static fn ($path) => $path->edges, $graph->getPaths($from, $to)));
+
+            $maxLength = $randomizer->getInt(1, 5);
+            $limited   = iterator_to_array($graph->iteratePaths($from, $to, $maxLength), false);
+
             $this->assertSame(
-                $this->searchExhaustively([], $from, $to),
-                array_map(static fn ($path) => $path->edges, $graph->getPaths($from, $to)),
+                array_values(array_filter($expected, static fn ($edges) => count($edges) <= $maxLength)),
+                array_map(static fn ($path) => $path->edges, $limited),
             );
         }
     }
@@ -427,9 +481,11 @@ class PathFinderTest extends TestCase
     /**
      * Straightforward recursive search, used as a reference for the optimised one.
      *
-     * @param list<Edge> $path
+     * @param list<Edge<mixed, mixed>> $path
+     * @param Node<mixed, mixed>       $current
+     * @param Node<mixed, mixed>       $destination
      *
-     * @return list<list<Edge>>
+     * @return list<list<Edge<mixed, mixed>>>
      */
     private function searchExhaustively(array $path, Node $current, Node $destination): array
     {
