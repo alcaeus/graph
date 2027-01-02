@@ -150,7 +150,8 @@ $edge = $typedGraph->connect($nodeA, $nodeB, ['distance' => 100, 'mode' => 'car'
 
 The library includes several performance optimizations:
 
-- **Dead-End Pruning**: Path finding skips nodes from which the destination cannot be reached
+- **Dead-End Pruning**: Path finding skips nodes from which the destination cannot be reached, including those that
+  only reach it through the path being followed
 - **Result Caching**: The result of each query is cached and reused when the query is repeated
 - **Algorithm Separation**: Algorithms are instantiated per graph instance and cache independently
 - **Lazy Evaluation**: Algorithm instances are created only when needed

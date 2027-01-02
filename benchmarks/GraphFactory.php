@@ -128,4 +128,37 @@ final class GraphFactory
 
         return $graph;
     }
+
+    /**
+     * A single path through "hub", plus a fully connected cluster that only leads to "end" back through "hub".
+     *
+     * @return Graph<null, null>
+     */
+    public static function trap(int $clusterSize): Graph
+    {
+        $graph = new Graph();
+        $start = $graph->addNode('start');
+        $hub   = $graph->addNode('hub');
+        $graph->connect($start, $hub);
+        $graph->connect($hub, $graph->addNode('end'));
+
+        $cluster = [];
+        for ($i = 0; $i < $clusterSize; $i++) {
+            $cluster[] = $node = $graph->addNode('n' . $i);
+            $graph->connect($hub, $node);
+            $graph->connect($node, $hub);
+        }
+
+        foreach ($cluster as $from) {
+            foreach ($cluster as $to) {
+                if ($from === $to) {
+                    continue;
+                }
+
+                $graph->connect($from, $to);
+            }
+        }
+
+        return $graph;
+    }
 }

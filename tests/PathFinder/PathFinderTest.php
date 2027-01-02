@@ -382,6 +382,33 @@ class PathFinderTest extends TestCase
         $this->assertSame(['A -> B'], $paths);
     }
 
+    public function testGetPathsDoesNotRepeatDeadEndsBehindTheCurrentPath(): void
+    {
+        // The cluster only leads to B through "hub", which is on every path that enters the cluster
+        $clusterSize = 20;
+
+        $this->graph->addNode('A');
+        $this->graph->addNode('hub');
+        $this->graph->addNode('B');
+        $this->graph->connect('A', 'hub');
+        $this->graph->connect('hub', 'B');
+
+        for ($i = 0; $i < $clusterSize; $i++) {
+            $this->graph->addNode('c' . $i);
+            $this->graph->connect('hub', 'c' . $i);
+            $this->graph->connect('c' . $i, 'hub');
+
+            for ($j = 0; $j < $i; $j++) {
+                $this->graph->connect('c' . $i, 'c' . $j);
+                $this->graph->connect('c' . $j, 'c' . $i);
+            }
+        }
+
+        $paths = array_map(static fn ($path) => (string) $path, $this->graph->getPaths('A', 'B'));
+
+        $this->assertSame(['A -> hub -> B'], $paths);
+    }
+
     public function testGetPathsReturnsPathsInDepthFirstOrder(): void
     {
         $this->addGraphWithSharedSegments();
@@ -398,10 +425,10 @@ class PathFinderTest extends TestCase
     {
         $randomizer = new Randomizer(new Mt19937($seed));
 
-        for ($run = 0; $run < 100; $run++) {
+        for ($run = 0; $run < 500; $run++) {
             $graph     = new Graph();
-            $nodeCount = $randomizer->getInt(2, 6);
-            $edgeCount = $randomizer->getInt(0, 14);
+            $nodeCount = $randomizer->getInt(2, 8);
+            $edgeCount = $randomizer->getInt(0, 20);
 
             for ($i = 0; $i < $nodeCount; $i++) {
                 $graph->addNode('n' . $i);

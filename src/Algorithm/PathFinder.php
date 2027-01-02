@@ -48,7 +48,8 @@ final class PathFinder
      *
      * Algorithm characteristics:
      * - Returns all simple paths (no repeated nodes within a single path), in depth-first order
-     * - Skips nodes from which the destination cannot be reached
+     * - Skips nodes from which the destination cannot be reached, and nodes from which it can only be reached through
+     *   the current path, so that the time spent between two results is linear in the size of the graph
      * - Time and memory grow with the number of paths, which can be factorial in the number of nodes
      *
      * @param Node<NodeDataType, EdgeDataType>|string $from Starting node (or node ID)
@@ -97,6 +98,9 @@ final class PathFinder
      *
      * The search keeps its own stack instead of recursing, so the length of a path is not limited by the call stack.
      *
+     * A node stays blocked after the search leaves it without having found a path, as in Johnson's algorithm for
+     * elementary cycles. It is unblocked once one of the nodes it leads to is unblocked.
+     *
      * @param Node<NodeDataType, EdgeDataType> $start       Node to start from
      * @param Node<NodeDataType, EdgeDataType> $destination Target node we're trying to reach
      *
@@ -108,12 +112,18 @@ final class PathFinder
 
         $paths = [];
 
-        // Edges of the path being built, and the nodes on it (for cycle detection)
+        // Edges of the path being built
         $currentPath = [];
-        $visited     = [$start->id => true];
+
+        // Nodes not to enter: true for nodes on the path, false for nodes that currently lead nowhere
+        $blocked = [$start->id => true];
+        // For a node, the nodes to unblock along with it
+        $waiting = [];
 
         // Unexplored edges of each node on the path. Edges are popped off the end, hence the reversal.
         $pending = [array_reverse($this->graph->getOutgoingEdges($start))];
+        // Whether a path was found through each node on the path
+        $found = [false];
 
         while ($pending !== []) {
             $edge = array_pop($pending[count($pending) - 1]);
@@ -121,10 +131,33 @@ final class PathFinder
             // All edges of the last node are explored, so step back
             if ($edge === null) {
                 array_pop($pending);
-
+                $foundPath    = array_pop($found);
                 $previousEdge = array_pop($currentPath);
-                if ($previousEdge !== null) {
-                    unset($visited[$previousEdge->to->id]);
+
+                // The start node is done, which ends the search
+                if ($previousEdge === null) {
+                    continue;
+                }
+
+                $node = $previousEdge->to;
+
+                if ($foundPath) {
+                    $found[count($found) - 1] = true;
+
+                    if (isset($waiting[$node->id])) {
+                        $this->unblock($node->id, $blocked, $waiting);
+                    } else {
+                        unset($blocked[$node->id]);
+                    }
+
+                    continue;
+                }
+
+                // Keep the node blocked until one of its successors is unblocked
+                $blocked[$node->id] = false;
+
+                foreach ($this->graph->getOutgoingEdges($node) as $outgoingEdge) {
+                    $waiting[$outgoingEdge->to->id][$node->id] = $node->id;
                 }
 
                 continue;
@@ -133,7 +166,7 @@ final class PathFinder
             $nextNode = $edge->to;
 
             // Skip nodes already on the path (cycles) and dead ends
-            if (isset($visited[$nextNode->id]) || ! isset($canReachDestination[$nextNode->id])) {
+            if (isset($blocked[$nextNode->id]) || ! isset($canReachDestination[$nextNode->id])) {
                 continue;
             }
 
@@ -142,16 +175,46 @@ final class PathFinder
             if ($nextNode === $destination) {
                 $paths[] = new Path($start, $destination, [...$currentPath, $edge]);
 
+                $found[count($found) - 1] = true;
+
                 continue;
             }
 
             // If we haven't reached the destination yet, go deeper.
-            $currentPath[]         = $edge;
-            $visited[$nextNode->id] = true;
-            $pending[]             = array_reverse($this->graph->getOutgoingEdges($nextNode));
+            $currentPath[]          = $edge;
+            $blocked[$nextNode->id] = true;
+            $pending[]              = array_reverse($this->graph->getOutgoingEdges($nextNode));
+            $found[]                = false;
         }
 
         return $paths;
+    }
+
+    /**
+     * Unblock a node, and every node that was waiting for it.
+     *
+     * @param array<string, bool>                  $blocked
+     * @param array<string, array<string, string>> $waiting
+     */
+    private function unblock(string $id, array &$blocked, array &$waiting): void
+    {
+        $queue = [$id];
+
+        while ($queue !== []) {
+            $current = array_pop($queue);
+            unset($blocked[$current]);
+
+            foreach ($waiting[$current] ?? [] as $waitingId) {
+                // Only nodes the search has left; nodes on the path stay blocked
+                if (($blocked[$waitingId] ?? true) !== false) {
+                    continue;
+                }
+
+                $queue[] = $waitingId;
+            }
+
+            unset($waiting[$current]);
+        }
     }
 
     /**

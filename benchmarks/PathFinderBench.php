@@ -61,6 +61,15 @@ final class PathFinderBench
         $this->search();
     }
 
+    /** @param array{clusterSize: int} $params */
+    #[BeforeMethods('setUpTrap')]
+    #[ParamProviders('provideDeadEnds')]
+    #[Revs(5)]
+    public function benchTrap(array $params): void
+    {
+        $this->search();
+    }
+
     #[BeforeMethods('setUpCached')]
     #[Revs(10000)]
     public function benchCachedQuery(): void
@@ -118,6 +127,12 @@ final class PathFinderBench
     public function setUpDeadEnd(array $params): void
     {
         $this->setUpGraph(GraphFactory::deadEnd($params['clusterSize']), 1);
+    }
+
+    /** @param array{clusterSize: int} $params */
+    public function setUpTrap(array $params): void
+    {
+        $this->setUpGraph(GraphFactory::trap($params['clusterSize']), 1);
     }
 
     public function setUpCached(): void
