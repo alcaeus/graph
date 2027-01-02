@@ -20,10 +20,10 @@ use function sprintf;
  */
 final class PathFinderBench
 {
-    /** @var Graph<null, null> */
+    /** @var Graph<mixed, mixed> */
     private Graph $graph;
 
-    /** @var PathFinder<null, null> */
+    /** @var PathFinder<mixed, mixed> */
     private PathFinder $warmPathFinder;
 
     /** @param array{length: int} $params */
@@ -145,7 +145,7 @@ final class PathFinderBench
     /**
      * Rejects a wrong result before measuring, so that a broken search cannot pass as a fast one.
      *
-     * @param Graph<null, null> $graph
+     * @param Graph<mixed, mixed> $graph
      */
     private function setUpGraph(Graph $graph, int $expectedPaths): void
     {

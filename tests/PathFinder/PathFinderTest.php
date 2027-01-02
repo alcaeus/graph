@@ -24,7 +24,6 @@ use function array_values;
 use function count;
 use function in_array;
 use function iterator_to_array;
-use function microtime;
 use function sort;
 use function sprintf;
 use function strcmp;
@@ -37,6 +36,7 @@ use function usort;
 #[UsesClass(Path::class)]
 class PathFinderTest extends TestCase
 {
+    /** @var Graph<mixed, mixed> */
     private Graph $graph;
 
     protected function setUp(): void
@@ -279,33 +279,6 @@ class PathFinderTest extends TestCase
         $this->graph->getPaths($nodes['A'], $nodes['B']);
     }
 
-    public function testGetPathsPerformanceWithLargeGraph(): void
-    {
-        // Create a linear chain of nodes to test performance
-        $nodeCount = 50;
-        $nodes = [];
-
-        for ($i = 0; $i < $nodeCount; $i++) {
-            $nodes[$i] = $this->graph->addNode(sprintf('node_%s', $i));
-            if ($i <= 0) {
-                continue;
-            }
-
-            $this->graph->connect($nodes[$i - 1], $nodes[$i], sprintf('edge_%s', $i));
-        }
-
-        $startTime = microtime(true);
-        $paths = $this->graph->getPaths($nodes[0], $nodes[$nodeCount - 1]);
-        $endTime = microtime(true);
-
-        // Should find exactly one path in a linear graph
-        $this->assertCount(1, $paths);
-        $this->assertEquals($nodeCount - 1, $paths[0]->getLength());
-
-        // Performance check: should complete in reasonable time (less than 1 second)
-        $this->assertLessThan(1.0, $endTime - $startTime);
-    }
-
     public function testGetPathsWithSelfLoop(): void
     {
         $nodeA = $this->graph->addNode('A');
@@ -508,9 +481,11 @@ class PathFinderTest extends TestCase
     /**
      * Straightforward recursive search, used as a reference for the optimised one.
      *
-     * @param list<Edge> $path
+     * @param list<Edge<mixed, mixed>> $path
+     * @param Node<mixed, mixed>       $current
+     * @param Node<mixed, mixed>       $destination
      *
-     * @return list<list<Edge>>
+     * @return list<list<Edge<mixed, mixed>>>
      */
     private function searchExhaustively(array $path, Node $current, Node $destination): array
     {

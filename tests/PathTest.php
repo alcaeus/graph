@@ -19,9 +19,13 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(Node::class)]
 class PathTest extends TestCase
 {
+    /** @var Graph<mixed, mixed> */
     private Graph $graph;
+    /** @var Node<mixed, mixed> */
     private Node $nodeA;
+    /** @var Node<mixed, mixed> */
     private Node $nodeB;
+    /** @var Node<mixed, mixed> */
     private Node $nodeC;
 
     protected function setUp(): void

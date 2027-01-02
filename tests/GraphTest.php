@@ -27,6 +27,7 @@ use function sprintf;
 #[UsesClass(PathFinder::class)]
 class GraphTest extends TestCase
 {
+    /** @var Graph<mixed, mixed> */
     private Graph $graph;
 
     protected function setUp(): void
@@ -327,8 +328,6 @@ class GraphTest extends TestCase
         $node = $this->graph->addNode('test-node', 'data');
 
         // Should be able to get edges without errors
-        $this->assertIsArray($this->graph->getOutgoingEdges($node));
-        $this->assertIsArray($this->graph->getIncomingEdges($node));
         $this->assertEmpty($this->graph->getOutgoingEdges($node));
         $this->assertEmpty($this->graph->getIncomingEdges($node));
     }
@@ -338,7 +337,7 @@ class GraphTest extends TestCase
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage('Cloning a graph is not supported');
 
-        clone $this->graph;
+        $this->assertNotSame($this->graph, clone $this->graph);
     }
 
     public function testContainsOnlyItsOwnNodes(): void
@@ -351,7 +350,7 @@ class GraphTest extends TestCase
         $this->assertFalse($this->graph->contains(new Node($this->graph, 'ghost')));
     }
 
-    /** @param Closure(Graph, Node): mixed $operation */
+    /** @param Closure(Graph<mixed, mixed>, Node<mixed, mixed>): mixed $operation */
     #[DataProvider('provideNodeOperations')]
     public function testRejectsNodeThatWasNotAddedToTheGraph(Closure $operation): void
     {
@@ -371,7 +370,7 @@ class GraphTest extends TestCase
         $this->assertSame([], $this->graph->getIncomingEdges($this->graph->getNode('A')));
     }
 
-    /** @return iterable<string, array{Closure(Graph, Node): mixed}> */
+    /** @return iterable<string, array{Closure(Graph<mixed, mixed>, Node<mixed, mixed>): mixed}> */
     public static function provideNodeOperations(): iterable
     {
         yield 'connect from' => [static fn (Graph $graph, Node $node) => $graph->connect($node, 'A')];
