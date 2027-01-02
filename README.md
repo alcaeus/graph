@@ -96,6 +96,17 @@ foreach ($paths as $path) {
 }
 ```
 
+When there may be too many paths to hold in memory, iterate over them instead, optionally limiting their length:
+
+```php
+// Paths of at most 3 edges, found one at a time and not cached
+foreach ($graph->iteratePaths($nodeA, $nodeC, maxLength: 3) as $path) {
+    echo "Path: {$path}\n";
+}
+```
+
+Do not modify the graph while iterating.
+
 ### Complex Graph Example
 
 ```php

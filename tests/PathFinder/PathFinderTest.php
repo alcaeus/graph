@@ -17,9 +17,13 @@ use PHPUnit\Framework\TestCase;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
 
+use function array_filter;
 use function array_map;
 use function array_push;
+use function array_values;
+use function count;
 use function in_array;
+use function iterator_to_array;
 use function microtime;
 use function sort;
 use function sprintf;
@@ -409,6 +413,49 @@ class PathFinderTest extends TestCase
         $this->assertSame(['A -> hub -> B'], $paths);
     }
 
+    public function testIteratePathsFindsPathsWithoutBuildingAllOfThem(): void
+    {
+        // A complete graph of this size has more than 10^17 paths between two of its nodes
+        for ($i = 0; $i < 20; $i++) {
+            $this->graph->addNode('n' . $i);
+        }
+
+        for ($i = 0; $i < 20; $i++) {
+            for ($j = 0; $j < 20; $j++) {
+                $this->graph->connect('n' . $i, 'n' . $j);
+            }
+        }
+
+        $this->assertSame('n0 -> n1', (string) $this->graph->iteratePaths('n0', 'n1')->current());
+        $this->assertCount(19, iterator_to_array($this->graph->iteratePaths('n0', 'n1', 2), false));
+    }
+
+    public function testIteratePathsWithMaximumLength(): void
+    {
+        $this->addGraphWithSharedSegments();
+
+        $paths = iterator_to_array($this->graph->iteratePaths('A', 'D', 2), false);
+
+        $this->assertSame(['A -> B -> D'], array_map(static fn ($path) => (string) $path, $paths));
+    }
+
+    #[TestWith(['A', 'A', null, 'Cannot find paths from node "A" to itself'])]
+    #[TestWith(['A', 'X', null, 'Node with ID "X" not found'])]
+    #[TestWith(['A', 'B', 0, 'Maximum path length must be at least 1, got 0'])]
+    public function testIteratePathsRejectsInvalidArgumentsImmediately(
+        string $from,
+        string $to,
+        ?int $maxLength,
+        string $message,
+    ): void {
+        $this->addGraphWithSharedSegments();
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage($message);
+
+        $this->graph->iteratePaths($from, $to, $maxLength);
+    }
+
     public function testGetPathsReturnsPathsInDepthFirstOrder(): void
     {
         $this->addGraphWithSharedSegments();
@@ -444,9 +491,16 @@ class PathFinderTest extends TestCase
             $from = $graph->getNode('n0');
             $to   = $graph->getNode('n1');
 
+            $expected = $this->searchExhaustively([], $from, $to);
+
+            $this->assertSame($expected, array_map(static fn ($path) => $path->edges, $graph->getPaths($from, $to)));
+
+            $maxLength = $randomizer->getInt(1, 5);
+            $limited   = iterator_to_array($graph->iteratePaths($from, $to, $maxLength), false);
+
             $this->assertSame(
-                $this->searchExhaustively([], $from, $to),
-                array_map(static fn ($path) => $path->edges, $graph->getPaths($from, $to)),
+                array_values(array_filter($expected, static fn ($edges) => count($edges) <= $maxLength)),
+                array_map(static fn ($path) => $path->edges, $limited),
             );
         }
     }

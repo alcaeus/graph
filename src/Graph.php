@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Alcaeus\Graph;
 
 use Alcaeus\Graph\Algorithm\PathFinder;
+use Generator;
 use InvalidArgumentException;
 use LogicException;
 
@@ -187,5 +188,26 @@ final class Graph
         $this->pathFinder ??= new PathFinder($this);
 
         return $this->pathFinder->findAllPaths($from, $to);
+    }
+
+    /**
+     * Find paths from one node to another one at a time, optionally limited in length.
+     *
+     * @see PathFinder::iteratePaths()
+     *
+     * @param Node<NodeDataType, EdgeDataType>|string $from      Starting node (or node ID)
+     * @param Node<NodeDataType, EdgeDataType>|string $to        Destination node (or node ID)
+     * @param int|null                                $maxLength Highest number of edges in a path, or null for no limit
+     *
+     * @return Generator<int, Path<NodeDataType, EdgeDataType>>
+     *
+     * @throws InvalidArgumentException if nodes don't exist, don't belong to this graph, or if they are identical,
+     *                                  or if the maximum length is less than 1.
+     */
+    public function iteratePaths(Node|string $from, Node|string $to, ?int $maxLength = null): Generator
+    {
+        $this->pathFinder ??= new PathFinder($this);
+
+        return $this->pathFinder->iteratePaths($from, $to, $maxLength);
     }
 }

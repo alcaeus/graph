@@ -39,7 +39,8 @@ The namespace is `Alcaeus\Graph` (`src/`), and `Alcaeus\Graph\Tests` for `tests/
 - Algorithms are separate classes in `src/Algorithm/`. `Graph` creates them lazily.
 - Cache invalidation works by discarding the algorithm instance: any method that changes the graph structure must call
   `Graph::clearCache()`, and a new algorithm class must be reset there too.
-- A `PathFinder` cache entry holds every path between its two nodes. Never cache partial results.
+- A `PathFinder` cache entry holds every path between its two nodes. Never cache partial results. `iteratePaths()` does
+  not use the cache.
 - Nodes belong to one graph. Check ownership of `Node` arguments before using them, including before returning cached
   results, since node IDs can repeat across graphs.
 - `getPaths()` throws `InvalidArgumentException` for unknown nodes, nodes of another graph, and identical start and
