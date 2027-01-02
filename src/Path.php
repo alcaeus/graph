@@ -31,11 +31,6 @@ final readonly class Path
         public Node $end,
         public array $edges,
     ) {
-        // Validate that edges form a valid path
-        if (empty($this->edges)) {
-            return;
-        }
-
         $this->validatePath();
     }
 

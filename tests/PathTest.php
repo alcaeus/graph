@@ -171,6 +171,14 @@ class PathTest extends TestCase
         new Path($this->nodeA, $this->nodeC, [$edge]); // Edge goes to B, not C
     }
 
+    public function testValidationFailsWhenEmptyPathHasDifferentStartAndEnd(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Path does not end at the expected node. Expected "B", got "A"');
+
+        new Path($this->nodeA, $this->nodeB, []);
+    }
+
     public function testValidationPassesForValidPath(): void
     {
         $edge1 = $this->graph->connect($this->nodeA, $this->nodeB, 'edge1');

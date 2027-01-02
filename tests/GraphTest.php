@@ -11,6 +11,7 @@ use Alcaeus\Graph\Node;
 use Alcaeus\Graph\Path;
 use Closure;
 use InvalidArgumentException;
+use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -330,6 +331,14 @@ class GraphTest extends TestCase
         $this->assertIsArray($this->graph->getIncomingEdges($node));
         $this->assertEmpty($this->graph->getOutgoingEdges($node));
         $this->assertEmpty($this->graph->getIncomingEdges($node));
+    }
+
+    public function testCannotBeCloned(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('Cloning a graph is not supported');
+
+        clone $this->graph;
     }
 
     public function testContainsOnlyItsOwnNodes(): void

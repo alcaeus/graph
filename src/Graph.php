@@ -6,6 +6,7 @@ namespace Alcaeus\Graph;
 
 use Alcaeus\Graph\Algorithm\PathFinder;
 use InvalidArgumentException;
+use LogicException;
 
 use function is_string;
 use function sprintf;
@@ -34,6 +35,16 @@ final class Graph
      * @var PathFinder<NodeDataType, EdgeDataType>|null
      */
     private ?PathFinder $pathFinder = null;
+
+    /**
+     * Nodes and edges refer to their graph, so a copy would still point to the original.
+     *
+     * @throws LogicException always.
+     */
+    public function __clone()
+    {
+        throw new LogicException('Cloning a graph is not supported');
+    }
 
     /**
      * @param NodeDataType $data
