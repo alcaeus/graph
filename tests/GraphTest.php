@@ -323,6 +323,15 @@ class GraphTest extends TestCase
         $this->assertSame([$edge], $paths[0]->edges);
     }
 
+    public function testIteratePathsReturnsPathsBetweenNodes(): void
+    {
+        $this->graph->addNode('A');
+        $this->graph->addNode('B');
+        $edge = $this->graph->connect('A', 'B');
+
+        $this->assertSame([$edge], $this->graph->iteratePaths('A', 'B')->current()->edges);
+    }
+
     public function testAddNodeInitializesEdgeArrays(): void
     {
         $node = $this->graph->addNode('test-node', 'data');
