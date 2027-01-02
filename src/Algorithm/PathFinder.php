@@ -159,8 +159,9 @@ final class PathFinder
 
         // Unexplored edges of each node on the path
         $pending = [$this->edgesToExplore($start, $destination, $blocked, $maxLength)];
-        // Whether a path was found through each node on the path
-        $found = [false];
+        // Deepest position on the path of a node through which a path was found, with the start node at position 0.
+        // Every node up to that position leads to the destination too.
+        $foundDepth = -1;
 
         while ($pending !== []) {
             $edge = array_pop($pending[count($pending) - 1]);
@@ -168,7 +169,7 @@ final class PathFinder
             // All edges of the last node are explored, so step back
             if ($edge === null) {
                 array_pop($pending);
-                $foundPath    = array_pop($found);
+                $depth = count($currentPath);
                 $previousEdge = array_pop($currentPath);
 
                 // The start node is done, which ends the search
@@ -178,8 +179,8 @@ final class PathFinder
 
                 $node = $previousEdge->to;
 
-                if ($foundPath) {
-                    $found[count($found) - 1] = true;
+                if ($foundDepth >= $depth) {
+                    $foundDepth = $depth - 1;
 
                     if (isset($waiting[$node->id])) {
                         $this->unblock($node->id, $blocked, $waiting);
@@ -210,7 +211,7 @@ final class PathFinder
             // If we reached our destination, we found a complete path.
             // Add the new path to the list, but continue exploring other edges.
             if ($nextNode === $destination) {
-                $found[count($found) - 1] = true;
+                $foundDepth = count($currentPath);
 
                 yield new Path($start, $destination, [...$currentPath, $edge]);
 
@@ -223,7 +224,6 @@ final class PathFinder
             $pending[]              = $maxLength === null
                 ? array_reverse($outgoingEdges[$nextNode->id])
                 : $this->edgesToExplore($nextNode, $destination, $blocked, $maxLength - count($currentPath));
-            $found[]                = false;
         }
     }
 
